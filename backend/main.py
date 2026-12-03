@@ -74,7 +74,7 @@ allowed_origins = [
     x.strip()
     for x in os.getenv(
         "ALLOWED_ORIGINS",
-        "http://localhost:8501"
+        "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8501"
     ).split(",")
     if x.strip()
 ]

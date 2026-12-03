@@ -32,3 +32,7 @@ INSURE.AI/
 
 # IDE
 .vscode/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/

@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INSURE.AI · Vehicle Claim Audit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060912; --surface:rgba(15,21,36,.72); --surface-2:rgba(255,255,255,.035);
+  --line:rgba(148,163,184,.14); --line-2:rgba(148,163,184,.08);
+  --text:#e7eefb; --muted:#8c9ab4; --faint:#5b6881;
+  --cyan:#22d3ee; --violet:#8b5cf6; --blue:#3b82f6;
+  --ok:#34d399; --warn:#fbbf24; --bad:#f87171;
+  --grad:linear-gradient(135deg,#22d3ee,#6366f1 55%,#a855f7);
+  --radius:18px;
+}
+*{box-sizing:border-box;margin:0}
+html,body{min-height:100%}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button{font:inherit;cursor:pointer;color:inherit}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+::selection{background:rgba(34,211,238,.3)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#1c2740;border-radius:9px}::-webkit-scrollbar-track{background:transparent}
+
+/* animated backdrop */
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bg::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--line-2) 1px,transparent 1px),linear-gradient(90deg,var(--line-2) 1px,transparent 1px);background-size:56px 56px;mask-image:radial-gradient(ellipse at 50% 0%,#000 10%,transparent 75%)}
+.blob{position:absolute;border-radius:50%;filter:blur(110px);opacity:.38;animation:float 22s ease-in-out infinite}
+.b1{width:520px;height:520px;background:#1d4ed8;top:-160px;left:240px}
+.b2{width:460px;height:460px;background:#7c3aed;top:30%;right:-140px;animation-delay:-8s}
+.b3{width:420px;height:420px;background:#0891b2;bottom:-180px;left:30%;animation-delay:-14s;opacity:.25}
+@keyframes float{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(50px,40px) scale(1.1)}66%{transform:translate(-40px,60px) scale(.95)}}
+
+.app{position:relative;z-index:1;display:grid;grid-template-columns:268px 1fr;min-height:100vh}
+.sidebar{border-right:1px solid var(--line);background:rgba(8,12,22,.7);backdrop-filter:blur(18px);padding:20px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+.brand{display:flex;gap:12px;align-items:center;padding:4px 8px 20px;border-bottom:1px solid var(--line)}
+.logo{width:44px;height:44px;border-radius:13px;background:var(--grad);display:grid;place-items:center;color:#fff;position:relative;box-shadow:0 0 24px -2px rgba(99,102,241,.7)}
+.logo::after{content:"";position:absolute;inset:-5px;border-radius:17px;border:1px solid rgba(34,211,238,.5);animation:ring 2.6s ease-out infinite}
+@keyframes ring{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+.brand b{font-size:17px;font-weight:800;letter-spacing:.3px;display:block;line-height:1.2}
+.brand span{font-size:12px;color:var(--muted)}
+.nav-label{font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--faint);padding:22px 12px 8px}
+.nav a{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:12px;color:var(--muted);text-decoration:none;font-weight:500;margin-bottom:4px;transition:.2s;position:relative}
+.nav a:hover{color:var(--text);background:var(--surface-2)}
+.nav a.active{color:#fff;background:linear-gradient(90deg,rgba(34,211,238,.16),rgba(139,92,246,.10))}
+.nav a.active::before{content:"";position:absolute;left:-16px;top:20%;bottom:20%;width:3px;border-radius:0 4px 4px 0;background:var(--grad);box-shadow:0 0 12px var(--cyan)}
+.nav svg{width:20px;height:20px;flex:none}
+.side-foot{margin-top:auto;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2);font-size:12px;color:var(--muted)}
+.side-foot b{display:flex;align-items:center;gap:8px;color:var(--text);font-size:13px;margin-bottom:2px}
+
+main{min-width:0}
+.topbar{padding:22px 36px;display:flex;justify-content:space-between;align-items:flex-start;gap:20px;border-bottom:1px solid var(--line);background:rgba(6,9,18,.6);backdrop-filter:blur(16px);position:sticky;top:0;z-index:20}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.2em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1{font-size:30px;font-weight:800;letter-spacing:-.025em;margin:2px 0}
+.sub{color:var(--muted)}
+.top-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.pill{display:inline-flex;align-items:center;gap:9px;padding:8px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);font-weight:500;font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
+.dot.ok{background:var(--ok);box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:pulse 2s infinite}
+.dot.bad{background:var(--bad)}
+@keyframes pulse{70%{box-shadow:0 0 0 8px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:12px;padding:10px 16px;font-weight:600;border:1px solid var(--line);background:var(--surface-2);transition:.2s}
+.btn:hover{border-color:rgba(148,163,184,.35);background:rgba(255,255,255,.06)}
+.btn.primary{border:0;background:var(--grad);color:#fff;box-shadow:0 8px 24px -8px rgba(99,102,241,.8);position:relative;overflow:hidden}
+.btn.primary::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-20deg);animation:shine 3.4s infinite}
+@keyframes shine{0%,60%{left:-60%}100%{left:140%}}
+.btn.primary:hover{transform:translateY(-1px);box-shadow:0 12px 30px -8px rgba(99,102,241,.95)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important;box-shadow:none}
+.btn:disabled::after{display:none}
+.btn svg{width:16px;height:16px}
+
+.content{padding:28px 36px 70px;max-width:1520px}
+.view{display:none}.view.active{display:block;animation:rise .4s ease}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+.card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;backdrop-filter:blur(14px);overflow:hidden;transition:border-color .25s}
+.card::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(99,102,241,.14),transparent 60%)}
+.card:hover{border-color:rgba(129,140,248,.35)}
+.card:hover::before{opacity:1}
+.grid{display:grid;gap:22px}
+.kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:22px}
+.kpi{padding:20px 22px}
+.kpi .l{color:var(--muted);font-weight:500;display:flex;justify-content:space-between;align-items:center}
+.kpi .l svg{width:18px;height:18px;color:var(--faint)}
+.kpi .v{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:8px 0 2px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:45px}
+.kpi .n{color:var(--muted);font-size:13px}
+.kpi.flash{animation:flash .8s}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(34,211,238,.6)}100%{box-shadow:0 0 0 18px rgba(34,211,238,0)}}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.05em;border:1px solid}
+.badge.low{color:var(--ok);background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.35)}
+.badge.med{color:var(--warn);background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.35)}
+.badge.high{color:var(--bad);background:rgba(248,113,113,.1);border-color:rgba(248,113,113,.4)}
+.badge.idle{color:var(--muted);background:var(--surface-2);border-color:var(--line)}
+
+/* pipeline */
+.pipeline{padding:20px;margin-bottom:22px}
+.stages{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.stage{display:flex;gap:14px;align-items:center;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--surface-2);transition:.3s;position:relative}
+.stage .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.05);color:var(--faint);flex:none;transition:.3s}
+.stage b{display:block;font-weight:600}.stage span{font-size:13px;color:var(--muted)}
+.stage .st{margin-left:auto;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--faint)}
+.stage.running{border-color:rgba(34,211,238,.55);background:rgba(34,211,238,.07);box-shadow:0 0 30px -10px var(--cyan)}
+.stage.running .ic{background:var(--cyan);color:#06222a}
+.stage.running .ic svg{animation:spin 1s linear infinite}
+.stage.running .st{color:var(--cyan)}
+.stage.done{border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.06)}
+.stage.done .ic{background:var(--ok);color:#052e1f}
+.stage.done .st{color:var(--ok)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.progress{height:4px;border-radius:9px;background:rgba(255,255,255,.06);margin-top:18px;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--grad);border-radius:9px;transition:width .7s cubic-bezier(.3,.8,.3,1);box-shadow:0 0 14px var(--cyan)}
+.log{display:none;margin-top:14px;max-height:118px;overflow-y:auto;font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted);background:rgba(0,0,0,.28);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.log.on{display:block}
+.log div{animation:rise .25s;padding:1px 0}
+.log .t{color:var(--faint);margin-right:8px}.log .ok{color:var(--ok)}.log .info{color:var(--cyan)}.log .err{color:var(--bad)}
+
+.two{grid-template-columns:1.55fr 1fr;align-items:start}
+.card-h{display:flex;gap:14px;align-items:center;margin-bottom:18px}
+.card-h .ic{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,rgba(34,211,238,.18),rgba(139,92,246,.18));border:1px solid var(--line);color:var(--cyan);display:grid;place-items:center;flex:none}
+.card-h h2{font-size:18px;font-weight:700;letter-spacing:-.01em;line-height:1.25}
+.card-h p{color:var(--muted);font-size:13.5px}
+.stack{display:grid;gap:22px}
+
+.drop{border:1.5px dashed rgba(148,163,184,.3);border-radius:14px;background:rgba(255,255,255,.02);padding:34px 20px;text-align:center;cursor:pointer;transition:.25s}
+.drop:hover,.drop.over{border-color:var(--cyan);background:rgba(34,211,238,.06);box-shadow:inset 0 0 40px -18px var(--cyan)}
+.drop svg{width:40px;height:40px;color:var(--cyan);margin-bottom:8px;transition:.3s}
+.drop:hover svg,.drop.over svg{transform:translateY(-4px)}
+.drop b{display:block;font-size:15px;font-weight:600}.drop span{color:var(--muted);font-size:13px}
+.drop.compact{padding:20px}
+.thumbs{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.thumb{position:relative;width:92px;height:92px;border-radius:12px;overflow:hidden;border:2px solid var(--line);cursor:pointer;background:#0b1220;animation:pop .35s cubic-bezier(.3,1.4,.5,1);transition:.2s}
+.thumb:hover{transform:translateY(-2px)}
+.thumb.sel{border-color:var(--cyan);box-shadow:0 0 18px -4px var(--cyan)}
+@keyframes pop{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb button{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.7);font-size:13px;line-height:1;display:grid;place-items:center;opacity:0;transition:.2s}
+.thumb:hover button{opacity:1}
+.thumb .c{position:absolute;left:4px;bottom:4px;background:var(--grad);font-size:11px;font-weight:700;border-radius:6px;padding:0 7px}
+.divider{border-top:1px solid var(--line);margin:22px 0 18px}
+.ctrl{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.ctrl .sl{flex:1;min-width:220px}
+.ctrl .row{display:flex;justify-content:space-between;font-weight:500;margin-bottom:8px}
+.ctrl .row .mono{color:var(--cyan);font-weight:600}
+input[type=range]{width:100%;-webkit-appearance:none;appearance:none;height:6px;border-radius:9px;background:linear-gradient(90deg,var(--cyan) var(--p,22%),rgba(255,255,255,.1) var(--p,22%));outline:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--cyan);box-shadow:0 0 12px var(--cyan);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--cyan);cursor:pointer}
+
+label.f{display:block;font-weight:500;margin-bottom:6px;color:#b6c2d9}
+.input{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;font:inherit;background:rgba(0,0,0,.28);color:var(--text);transition:.2s}
+.input::placeholder{color:var(--faint)}
+.input:focus{outline:0;border-color:var(--cyan);box-shadow:0 0 0 4px rgba(34,211,238,.13)}
+.fg{display:grid;gap:16px}.fg.c2{grid-template-columns:1fr 1fr}
+.file-chip{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);font-size:13px;animation:pop .3s}
+.file-chip b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.file-chip button{border:0;background:none;color:var(--muted);font-size:18px}
+
+/* results */
+.results{margin-top:22px;display:none}
+.results.show{display:block;animation:rise .45s ease}
+.res-grid{grid-template-columns:1.2fr 1fr}
+.viewer{position:relative;border-radius:14px;overflow:hidden;background:#02040a;border:1px solid var(--line);line-height:0}
+.stagebox{position:relative;display:block;width:100%}
+.stagebox img{width:100%;display:block;max-height:520px;object-fit:contain}
+.viewer .corner{position:absolute;width:22px;height:22px;border:2px solid var(--cyan);opacity:.8;z-index:3;pointer-events:none}
+.c1{top:10px;left:10px;border-right:0;border-bottom:0}.c2{top:10px;right:10px;border-left:0;border-bottom:0}.c3{bottom:10px;left:10px;border-right:0;border-top:0}.c4{bottom:10px;right:10px;border-left:0;border-top:0}
+.scan{display:none;position:absolute;left:0;right:0;height:90px;z-index:2;pointer-events:none;background:linear-gradient(to bottom,transparent,rgba(34,211,238,.28));border-bottom:2px solid var(--cyan);box-shadow:0 8px 30px rgba(34,211,238,.5);animation:scan 1.7s linear infinite}
+.viewer.scanning .scan{display:block}
+@keyframes scan{from{top:-90px}to{top:100%}}
+.box{position:absolute;border:2px solid;border-radius:5px;transition:.2s;animation:boxin .5s cubic-bezier(.2,1.3,.4,1) backwards;z-index:2;cursor:default}
+.box span{position:absolute;top:-22px;left:-2px;font-size:11px;font-weight:600;color:#fff;padding:1px 8px;border-radius:6px 6px 6px 0;white-space:nowrap;line-height:18px}
+.box.hl{box-shadow:0 0 0 3px #fff,0 0 28px currentColor;z-index:4}
+.viewer.dim .box:not(.hl){opacity:.25}
+@keyframes boxin{from{opacity:0;transform:scale(1.25)}to{opacity:1;transform:none}}
+.break{display:grid;gap:10px;margin:18px 0 6px}
+.brow{display:grid;grid-template-columns:150px 1fr 34px;gap:12px;align-items:center;font-size:13px}
+.brow .tr{height:8px;border-radius:9px;background:rgba(255,255,255,.06);overflow:hidden}
+.brow .tr i{display:block;height:100%;width:0;border-radius:9px;transition:width 1s cubic-bezier(.3,.8,.3,1)}
+.brow .n{text-align:right;color:var(--muted)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:12px;border-bottom:1px solid var(--line-2)}
+td.r,th.r{text-align:right}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:rgba(99,102,241,.1)}
+tr:last-child td{border-bottom:0}
+tfoot td{font-weight:700;border-top:1px solid var(--line);font-size:15px}
+.sev{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px}
+.bar{height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;width:90px;display:inline-block;vertical-align:middle;margin-right:8px}
+.bar i{display:block;height:100%;background:var(--grad);border-radius:99px}
+.gauge-wrap{display:flex;gap:22px;align-items:center;margin-bottom:18px}
+.gauge{width:140px;height:140px;flex:none;position:relative}
+.gauge svg{transform:rotate(-90deg)}
+.gauge .t{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.gauge .t b{font-size:32px;font-weight:800;line-height:1}
+.gauge .t span{font-size:11px;color:var(--muted)}
+#gArc{transition:stroke-dashoffset 1.3s cubic-bezier(.3,.8,.3,1),stroke .4s;filter:drop-shadow(0 0 7px currentColor)}
+.finding{display:flex;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;font-size:13.5px;background:var(--surface-2);animation:rise .4s backwards}
+.finding .fi{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#06121a}
+.finding.ok .fi{background:var(--ok)}.finding.warn .fi{background:var(--warn)}.finding.bad .fi{background:var(--bad)}
+.finding b{display:block;font-weight:600}.finding span{color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:30px 10px}
+.skel{position:relative;min-height:70px;border-radius:12px;background:rgba(255,255,255,.03);overflow:hidden;display:grid;place-items:center;color:var(--faint);font-size:13px}
+.skel::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.07) 50%,transparent 80%);transform:translateX(-100%);animation:sh 1.4s infinite}
+@keyframes sh{to{transform:translateX(100%)}}
+
+.health{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.svc{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.svc b{display:block;font-weight:600}.svc span{font-size:13px;color:var(--muted)}
+
+.toast{position:fixed;bottom:24px;right:24px;background:rgba(15,21,36,.95);border:1px solid var(--line);backdrop-filter:blur(12px);color:#fff;padding:12px 18px;border-radius:12px;box-shadow:0 16px 40px -12px #000;font-weight:500;transform:translateY(20px);opacity:0;transition:.3s;z-index:99;max-width:360px;border-left:3px solid var(--cyan)}
+.toast.show{transform:none;opacity:1}
+
+@media (max-width:1180px){.kpis{grid-template-columns:repeat(2,1fr)}.two,.res-grid{grid-template-columns:1fr}.stages{grid-template-columns:1fr}}
+@media (max-width:820px){.app{grid-template-columns:1fr}.sidebar{position:static;height:auto}.side-foot{display:none}.nav{display:flex;gap:6px;flex-wrap:wrap}.topbar,.content{padding-left:18px;padding-right:18px}.topbar{position:static;flex-direction:column}.fg.c2{grid-template-columns:1fr}.brow{grid-template-columns:110px 1fr 28px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+
+<div class="app">
+<aside class="sidebar">
+  <div class="brand">
+    <div class="logo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.6-4.2A2 2 0 018.5 5.5h7a2 2 0 011.9 1.3L19 11"/><rect x="3" y="11" width="18" height="6" rx="2"/><path d="M6 17v2M18 17v2"/><circle cx="7.5" cy="14" r=".6" fill="currentColor"/><circle cx="16.5" cy="14" r=".6" fill="currentColor"/></svg></div>
+    <div><b>INSURE.AI</b><span>Claim Forensics Suite</span></div>
+  </div>
+  <div class="nav-label">WORKSPACE</div>
+  <nav class="nav">
+    <a href="#workspace" data-view="workspace" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h6"/></svg>Claim Workspace</a>
+    <a href="#history" data-view="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 109-9 9 9 0 00-6.4 2.6L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>Audit History</a>
+    <a href="#health" data-view="health"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>System Health</a>
+  </nav>
+  <div class="side-foot"><b><span class="dot" id="modeDot"></span><span id="modeLabel">Live mode</span></b><span id="modeDesc">Connected to FastAPI backend.</span></div>
+</aside>
+
+<main>
+<header class="topbar">
+  <div>
+    <div class="eyebrow">INSURANCE FORENSICS WORKSPACE</div>
+    <h1 id="pageTitle">Vehicle Claim Audit</h1>
+    <div class="sub" id="pageSub">YOLOv8 damage segmentation · Invoice extraction · Local Qwen cross-audit</div>
+  </div>
+  <div class="top-actions">
+    <span class="pill"><span class="dot" id="statusDot"></span><span id="statusText">Checking backend…</span></span>
+    <button class="btn" id="newClaim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New claim</button>
+    <button class="btn primary" id="exportBtn" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Export report</button>
+  </div>
+</header>
+
+<div class="content">
+
+<section class="view active" id="view-workspace">
+  <div class="grid kpis">
+    <div class="card kpi" id="kc1"><div class="l">Claim Reference<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></div><div class="v" id="kRef">CLAIM-NEW</div><div class="n" id="kVeh">Vehicle details not entered</div></div>
+    <div class="card kpi" id="kc2"><div class="l">Detected Damage Regions<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></div><div class="v mono" id="kDmg">—</div><div class="n" id="kDmgN">Awaiting photo analysis</div></div>
+    <div class="card kpi" id="kc3"><div class="l">Parsed Invoice Total<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 4h12M6 9h12M9 4c5 0 5 7 0 7l6 9"/></svg></div><div class="v mono" id="kInv">—</div><div class="n" id="kInvN">Awaiting invoice</div></div>
+    <div class="card kpi" id="kc4"><div class="l">AI Audit Status<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg></div><div class="v"><span class="badge idle" id="kBadge">PENDING</span><span id="kScore" class="mono" style="font-size:18px"></span></div><div class="n" id="kAuditN">Run the pipeline to audit</div></div>
+  </div>
+
+  <div class="card pipeline">
+    <div class="stages">
+      <div class="stage" id="st1"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg></div><div><b>Vehicle Damage Inspection</b><span>YOLOv8 instance segmentation</span></div><div class="st">IDLE</div></div>
+      <div class="stage" id="st2"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg></div><div><b>Repair Invoice Extraction</b><span>PyMuPDF / PaddleOCR line items</span></div><div class="st">IDLE</div></div>
+      <div class="stage" id="st3"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg></div><div><b>AI Evidence Cross-Audit</b><span>Local Qwen risk &amp; discrepancy check</span></div><div class="st">IDLE</div></div>
+    </div>
+    <div class="progress"><i id="prog"></i></div>
+    <div class="log" id="log"></div>
+  </div>
+
+  <div class="grid two">
+    <div class="card">
+      <div class="card-h"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
+        <div><h2>1. Vehicle Damage Photographs</h2><p>Upload JPG/PNG photos to detect dents, scratches, and broken parts</p></div></div>
+      <div class="drop" id="photoDrop">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 01-.5-7.97A6 6 0 0118 9.5 4.5 4.5 0 0117.5 18H15"/><path d="M12 12v9M9 15l3-3 3 3"/></svg>
+        <b>Click to upload or drag &amp; drop vehicle photos</b><span>Supports JPG, JPEG, PNG (up to 15 MB per file)</span>
+        <input type="file" id="photoIn" accept="image/png,image/jpeg" multiple hidden>
+      </div>
+      <div class="thumbs" id="thumbs"></div>
+      <div class="divider"></div>
+      <div class="ctrl">
+        <div class="sl"><div class="row"><span>Confidence Threshold</span><span class="mono" id="confVal">0.25</span></div><input type="range" id="conf" min="0.05" max="0.95" step="0.05" value="0.25"></div>
+        <button class="btn primary" id="runBtn" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 4l14 8-14 8z"/></svg><span>Run Full Audit</span></button>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="card">
+        <div class="card-h" style="margin-bottom:12px"><div><h2>2. Claim Metadata</h2><p>Attached to exported claim audit reports</p></div></div>
+        <div class="fg">
+          <div><label class="f" for="mRef">Claim Reference</label><input class="input" id="mRef" value="CLAIM-NEW"></div>
+          <div class="fg c2">
+            <div><label class="f" for="mVeh">Vehicle Make / Model / Year</label><input class="input" id="mVeh" placeholder="e.g. Hyundai i20, 2022"></div>
+            <div><label class="f" for="mReg">Registration Number</label><input class="input" id="mReg" placeholder="e.g. UP-85-AB-1234"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-h" style="margin-bottom:12px"><div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></div><div><h2>3. Repair Invoice</h2><p>Upload the garage estimate or invoice (PDF)</p></div></div>
+        <div class="drop compact" id="invDrop"><b>Click to upload or drag &amp; drop invoice</b><span>PDF (up to 15 MB)</span>
+          <input type="file" id="invIn" accept="application/pdf,.pdf" hidden></div>
+        <div id="invChip"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="results" id="results">
+    <div class="grid res-grid">
+      <div class="card">
+        <div class="card-h" style="margin-bottom:14px"><div><h2>Damage Detection</h2><p id="viewerCap">Segmented regions on the selected photo</p></div></div>
+        <div class="viewer" id="viewer"><i class="corner c1"></i><i class="corner c2"></i><i class="corner c3"></i><i class="corner c4"></i><div class="scan"></div>
+          <div class="stagebox" id="stagebox"><img id="vImg" alt="Analysed vehicle photo"></div></div>
+        <div class="break" id="breakdown"></div>
+        <div style="margin-top:10px;overflow-x:auto"><table><thead><tr><th>Region</th><th>Photo</th><th>Confidence</th></tr></thead><tbody id="dmgRows"></tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="card-h" style="margin-bottom:14px"><div><h2>AI Cross-Audit</h2><p>Photographic evidence vs invoice claims</p></div></div>
+        <div class="gauge-wrap">
+          <div class="gauge"><svg width="140" height="140" viewBox="0 0 140 140"><circle cx="70" cy="70" r="60" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="12"/><circle id="gArc" cx="70" cy="70" r="60" fill="none" stroke="#34d399" style="color:#34d399" stroke-width="12" stroke-linecap="round" stroke-dasharray="376.99" stroke-dashoffset="376.99"/></svg><div class="t"><div><b class="mono" id="gNum">0</b><span>/ 100 risk</span></div></div></div>
+          <div><span class="badge idle" id="aBadge">PENDING</span><p class="sub" style="margin-top:8px" id="aSummary"></p></div>
+        </div>
+        <div id="findings"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:22px">
+      <div class="card-h" style="margin-bottom:10px"><div><h2>Invoice Line Items</h2><p id="invSrc">Extracted via PyMuPDF</p></div></div>
+      <div id="invWrap" style="overflow-x:auto"></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="view-history">
+  <div class="card">
+    <div class="card-h"><div><h2>Audit History</h2><p>Saved SQLite audits &amp; local browser audits</p></div><div style="margin-left:auto"><button class="btn" id="clearHist">Clear local history</button></div></div>
+    <div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Claim / ID</th><th>Details</th><th class="r">Regions</th><th class="r">Invoice</th><th>Risk</th></tr></thead><tbody id="histRows"></tbody></table></div>
+  </div>
+</section>
+
+<section class="view" id="view-health">
+  <div class="grid health" id="healthGrid"></div>
+  <p class="sub" style="margin-top:16px">Health endpoint: <span class="mono" id="healthUrl"></span> — FastAPI backend on port 8000.</p>
+</section>
+
+</div>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================ CONFIG ============================
+   When served via Vite dev server (localhost:5173), /api proxies to
+   http://127.0.0.1:8000. Otherwise connects directly to 127.0.0.1:8000.
+================================================================= */
+const CONFIG = {
+  API_BASE: location.port === '5173' ? '/api' : 'http://127.0.0.1:8000',
+  TIMEOUT_MS: 180000
+};
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const inr = n => '₹' + Number(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
+const state = { photos:[], invoice:null, selected:0, demo:false, report:null, busy:false };
+
+const COLORS = {
+  dent:'#38bdf8',
+  scratch:'#fbbf24',
+  crack:'#fb7185',
+  'glass shatter':'#a78bfa',
+  shattered_glass:'#a78bfa',
+  'lamp broken':'#f87171',
+  broken_headlight:'#f87171',
+  'tire flat':'#34d399',
+  bumper_crack:'#34d399'
+};
+const colorFor = l => COLORS[String(l).toLowerCase()] || '#22d3ee';
+const pretty = l => String(l).replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),3500)}
+
+/* count-up animation */
+function countTo(el,to,fmt=n=>Math.round(n),dur=1000){
+  const from=parseFloat(el.dataset.v||0); el.dataset.v=to; const t0=performance.now();
+  (function f(t){const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=fmt(from+(to-from)*e);if(p<1)requestAnimationFrame(f)})(t0);
+}
+function flash(id){const k=$(id);k.classList.remove('flash');void k.offsetWidth;k.classList.add('flash')}
+
+/* cursor glow on cards */
+document.addEventListener('mousemove',e=>{
+  const c=e.target.closest&&e.target.closest('.card'); if(!c) return;
+  const r=c.getBoundingClientRect(); c.style.setProperty('--mx',(e.clientX-r.left)+'px'); c.style.setProperty('--my',(e.clientY-r.top)+'px');
+});
+
+/* log */
+function log(msg,cls='info'){
+  const l=$('#log'); l.classList.add('on');
+  const d=document.createElement('div'); d.innerHTML=`<span class="t">${new Date().toLocaleTimeString('en-GB')}</span><span class="${cls}">${esc(msg)}</span>`;
+  l.appendChild(d); l.scrollTop=l.scrollHeight;
+}
+
+/* ---------------- navigation ---------------- */
+const TITLES = {
+  workspace:['Vehicle Claim Audit','YOLOv8 damage segmentation · Invoice extraction · Local Qwen cross-audit'],
+  history:['Audit History','Review previously completed claim audits'],
+  health:['System Health','Status of detection, OCR and language-model services']
+};
+function show(view){
+  if(!TITLES[view]) view='workspace';
+  $$('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+view));
+  $$('.nav a').forEach(a=>a.classList.toggle('active',a.dataset.view===view));
+  $('#pageTitle').textContent=TITLES[view][0]; $('#pageSub').textContent=TITLES[view][1];
+  if(view==='history') renderHistory();
+  if(view==='health') checkHealth(true);
+}
+$$('.nav a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();history.replaceState(null,'','#'+a.dataset.view);show(a.dataset.view)}));
+
+/* ---------------- uploads ---------------- */
+function wireDrop(zone,input,handler){
+  zone.addEventListener('click',()=>input.click());
+  ['dragenter','dragover'].forEach(ev=>zone.addEventListener(ev,e=>{e.preventDefault();zone.classList.add('over')}));
+  ['dragleave','drop'].forEach(ev=>zone.addEventListener(ev,e=>{e.preventDefault();zone.classList.remove('over')}));
+  zone.addEventListener('drop',e=>handler([...e.dataTransfer.files]));
+  input.addEventListener('change',()=>{handler([...input.files]);input.value=''});
+}
+const MAX_IMG=15*1024*1024, MAX_INV=15*1024*1024;
+wireDrop($('#photoDrop'),$('#photoIn'),files=>{
+  files.forEach(f=>{
+    if(!/^image\/(png|jpe?g|webp)$/i.test(f.type) && !/\.(jpe?g|png|webp)$/i.test(f.name)) return toast(f.name+': only JPG/PNG supported');
+    if(f.size>MAX_IMG) return toast(f.name+' exceeds 15 MB');
+    state.photos.push({file:f,url:URL.createObjectURL(f),count:null,annotatedUrl:null});
+  });
+  renderThumbs(); refreshButtons();
+});
+wireDrop($('#invDrop'),$('#invIn'),files=>{
+  const f=files[0]; if(!f) return;
+  if(f.type!=='application/pdf' && !f.name.toLowerCase().endsWith('.pdf')) return toast('Invoice must be a PDF file');
+  if(f.size>MAX_INV) return toast('Invoice exceeds 15 MB');
+  state.invoice=f; renderInvChip(); refreshButtons();
+});
+function renderThumbs(){
+  $('#thumbs').innerHTML=state.photos.map((p,i)=>`<div class="thumb ${i===state.selected?'sel':''}" data-i="${i}"><img src="${p.url}" alt="Photo ${i+1}"><button data-rm="${i}" aria-label="Remove">×</button>${p.count!=null?`<span class="c">${p.count}</span>`:''}</div>`).join('');
+  $$('#thumbs .thumb').forEach(t=>t.addEventListener('click',e=>{
+    if(e.target.dataset.rm!==undefined){
+      const idx=+e.target.dataset.rm;
+      URL.revokeObjectURL(state.photos[idx].url);
+      state.photos.splice(idx,1);state.selected=0;renderThumbs();refreshButtons();return
+    }
+    state.selected=+t.dataset.i;renderThumbs();if($('#results').classList.contains('show'))drawViewer(!!state.report);
+  }));
+}
+function renderInvChip(){
+  const f=state.invoice;
+  $('#invChip').innerHTML=f?`<div class="file-chip"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="1.8"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/></svg><b>${esc(f.name)}</b><span class="sub">${(f.size/1024).toFixed(0)} KB</span><button id="rmInv" aria-label="Remove invoice">×</button></div>`:'';
+  if(f)$('#rmInv').onclick=()=>{state.invoice=null;renderInvChip()};
+}
+function refreshButtons(){ $('#runBtn').disabled = state.busy || !state.photos.length; }
+
+/* ---------------- metadata ---------------- */
+function syncMeta(){
+  $('#kRef').textContent=$('#mRef').value.trim()||'CLAIM-NEW';
+  const v=[$('#mVeh').value.trim(),$('#mReg').value.trim()].filter(Boolean).join(' · ');
+  $('#kVeh').textContent=v||'Vehicle details not entered';
+}
+['#mRef','#mVeh','#mReg'].forEach(s=>$(s).addEventListener('input',syncMeta));
+function setRange(){const r=$('#conf');r.style.setProperty('--p',((r.value-r.min)/(r.max-r.min)*100)+'%');$('#confVal').textContent=(+r.value).toFixed(2)}
+$('#conf').addEventListener('input',setRange); setRange();
+
+/* ---------------- API ---------------- */
+async function api(path,opts={}){
+  const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),CONFIG.TIMEOUT_MS);
+  try{
+    const r=await fetch(CONFIG.API_BASE+path,{...opts,signal:ctl.signal});
+    const text=await r.text();
+    let json=null; try{ json=text?JSON.parse(text):null; }catch{}
+    if(!r.ok) throw new Error(json?.detail || path+' → HTTP '+r.status);
+    return json;
+  } finally { clearTimeout(t); }
+}
+function setMode(demo){
+  state.demo=demo;
+  $('#modeLabel').textContent=demo?'Demo mode':'Live mode';
+  $('#modeDot').className='dot '+(demo?'bad':'ok');
+  $('#modeDesc').textContent=demo?'FastAPI unreachable — showing sample output, not real analysis.':'Connected to FastAPI backend.';
+}
+async function checkHealth(render){
+  let h=null;
+  try{ h=await api('/health'); setMode(false); }catch(e){ setMode(true); }
+  $('#statusDot').className='dot '+(h?'ok':'bad');
+  $('#statusText').textContent=h?'Backend Ready':'Backend offline · Demo mode';
+  if(render){
+    $('#healthUrl').textContent=(CONFIG.API_BASE.startsWith('http') ? CONFIG.API_BASE : location.origin + CONFIG.API_BASE) + '/health';
+    const svc=[
+      ['yolo', 'YOLOv8 Detector', 'Damage segmentation (cardd_yolov8n_seg_final.pt)', h ? !!h.yolo_loaded : false],
+      ['ocr', 'Invoice OCR / PDF', 'PyMuPDF + PaddleOCR extraction', h ? h.api === 'running' : false],
+      ['qwen', `Local Qwen (${h?.ollama_model || 'qwen2.5:3b'})`, 'Ollama cross-audit LLM', h ? !!h.ollama_url_configured : false],
+      ['db', 'SQLite Audit Store', 'insure_ai.db persistence', h ? h.database === 'connected' : false]
+    ];
+    $('#healthGrid').innerHTML=svc.map(([,n,d,up])=>`<div class="card svc"><div><b>${esc(n)}</b><span>${esc(d)}</span></div><span class="badge ${up?'low':'high'}">${up?'ONLINE':(h?'DOWN':'UNREACHABLE')}</span></div>`).join('');
+  }
+}
+
+/* ---------------- demo fallback ---------------- */
+function demoDetect(){
+  const L=[['dent',.93,[.08,.55,.42,.82]],['lamp broken',.88,[.55,.40,.78,.62]],['scratch',.81,[.30,.22,.52,.46]],['crack',.67,[.60,.68,.90,.80]],['glass shatter',.54,[.12,.08,.34,.26]]];
+  return {detections:L.map(([label,confidence,bbox])=>({image:0,label,confidence,bbox}))};
+}
+function demoInvoice(){
+  const items=[['Front bumper replacement',1,28500],['Headlight assembly (LH)',1,34200],['Door panel repair & paint',1,21880],['Labour charges',1,11000]].map(([description,qty,unit_price])=>({description,qty,unit_price,amount:qty*unit_price}));
+  return {items,total:items.reduce((s,i)=>s+i.amount,0),method:'PyMuPDF (demo)',raw_items:items.map(({description,amount})=>({description,amount}))};
+}
+function localAudit(dets,inv){
+  const map={bumper:['dent','crack'],headlight:['lamp broken'],door:['dent','scratch'],panel:['dent','scratch'],glass:['glass shatter'],windshield:['glass shatter'],paint:['scratch','dent']};
+  const found=new Set(dets.map(d=>d.label)),used=new Set(),findings=[]; let risk=10;
+  inv.items.filter(i=>!/labou?r|tax|gst/i.test(i.description)).forEach(it=>{
+    const key=Object.keys(map).find(k=>it.description.toLowerCase().includes(k)); const hit=key&&map[key].find(l=>found.has(l));
+    if(hit){used.add(hit);findings.push({type:'ok',title:it.description,detail:`Supported by detected “${pretty(hit)}”.`})}
+    else{risk+=25;findings.push({type:'bad',title:it.description,detail:'No matching damage found in the photos — possible inflated or unrelated item.'})}
+  });
+  [...found].filter(l=>!used.has(l)).forEach(l=>{risk+=5;findings.push({type:'warn',title:pretty(l)+' not invoiced',detail:'Damage visible in photos but not billed — confirm whether repair is pending.'})});
+  const lab=inv.items.filter(i=>/labou?r/i.test(i.description)).reduce((s,i)=>s+i.amount,0);
+  if(inv.total&&lab/inv.total>.15){risk+=10;findings.push({type:'warn',title:'High labour share',detail:`Labour is ${(lab/inv.total*100).toFixed(0)}% of the invoice total.`})}
+  risk=Math.min(100,risk);
+  return {risk_score:risk,level:risk<35?'LOW':risk<65?'MEDIUM':'HIGH',summary:risk<35?'Invoice is largely consistent with photographic evidence.':risk<65?'Some discrepancies need adjuster review.':'Significant mismatches — manual review recommended.',findings};
+}
+
+/* ---------------- pipeline ---------------- */
+const STATE_TXT={running:'RUNNING',done:'DONE',skip:'SKIPPED'};
+function stage(n,s){const el=$('#st'+n);el.classList.remove('running','done');if(s&&s!=='skip')el.classList.add(s);el.querySelector('.st').textContent=STATE_TXT[s]||'IDLE'}
+function progress(p){$('#prog').style.width=p+'%'}
+
+function resetOutputs(){
+  [1,2,3].forEach(n=>stage(n,null)); progress(0); $('#log').innerHTML=''; $('#log').classList.remove('on');
+  $('#breakdown').innerHTML=''; $('#dmgRows').innerHTML='';
+  $('#invWrap').innerHTML='<div class="skel">Waiting for invoice extraction…</div>';
+  $('#findings').innerHTML='<div class="skel">Waiting for cross-audit…</div>';
+  $('#aBadge').className='badge idle';$('#aBadge').textContent='PENDING';$('#aSummary').textContent='';
+  $('#gArc').style.strokeDashoffset=376.99;$('#gNum').textContent='0';$('#gNum').dataset.v=0;
+}
+
+async function run(){
+  if(state.busy||!state.photos.length) return;
+  state.busy=true; refreshButtons(); $('#runBtn span').textContent='Running…'; syncMeta();
+  state.report=null; resetOutputs();
+  $('#kDmg').textContent='…';$('#kInv').textContent='…';$('#kBadge').className='badge idle';$('#kBadge').textContent='RUNNING';$('#kScore').textContent='';
+  $('#results').classList.add('show'); drawViewer(false); $('#viewer').classList.add('scanning');
+  setTimeout(()=>$('#results').scrollIntoView({behavior:'smooth',block:'start'}),200);
+  const conf=+$('#conf').value;
+  try{
+    /* 1 · detection (calls FastAPI POST /detect-damage per photo) */
+    stage(1,'running'); progress(8); log(`Starting YOLOv8 inference on ${state.photos.length} photo(s) · conf ≥ ${conf.toFixed(2)}`);
+    let dets=[];
+    const rawDamagePayload=[];
+    if(state.demo){
+      await sleep(1800);
+      dets=demoDetect().detections.filter(d=>d.confidence>=conf);
+      rawDamagePayload.push({image_name:state.photos[0].file.name,detections:dets.map(d=>({damage_type:d.label,confidence:d.confidence,bounding_box:d.bbox}))});
+      state.photos.forEach((p,i)=>p.count=dets.filter(d=>(d.image||0)===i).length);
+    } else {
+      for(let i=0;i<state.photos.length;i++){
+        const p=state.photos[i];
+        const fd=new FormData();
+        fd.append('file', p.file);
+        fd.append('confidence', String(conf));
+        const res=await api('/detect-damage',{method:'POST',body:fd});
+        const imgDets=(res.detections||[]).map(d=>({
+          image:i,
+          label:d.damage_type,
+          confidence:Number(d.confidence),
+          bbox:d.bounding_box,
+          area_pct:d.damage_area_percentage_of_image,
+          pixels:d.mask_area_pixels
+        }));
+        p.count=imgDets.length;
+        p.annotatedUrl=res.annotated_image_url ? (CONFIG.API_BASE + res.annotated_image_url) : null;
+        dets.push(...imgDets);
+        rawDamagePayload.push({image_name:p.file.name, detections:res.detections||[]});
+        progress(8 + Math.round(((i+1)/state.photos.length)*25));
+      }
+    }
+    $('#viewer').classList.remove('scanning'); stage(1,'done'); progress(33);
+    log(`Detected ${dets.length} damage region(s)`,'ok');
+    renderThumbs(); state.report={detections:dets}; renderDetections(dets);
+    countTo($('#kDmg'),dets.length); $('#kDmgN').textContent=`Across ${state.photos.length} analyzed photo${state.photos.length>1?'s':''}`; flash('#kc2');
+
+    /* 2 · invoice (calls FastAPI POST /extract-invoice) */
+    let inv=null;
+    if(state.invoice||state.demo){
+      stage(2,'running'); progress(45); log(state.invoice?`Extracting line items from ${state.invoice.name}`:'No invoice file — using sample invoice (demo)');
+      if(state.demo){
+        await sleep(1300);
+        inv=demoInvoice();
+      } else {
+        const fd=new FormData();
+        fd.append('file', state.invoice);
+        const res=await api('/extract-invoice',{method:'POST',body:fd});
+        const rawItems=res.line_items||[];
+        inv={
+          items:rawItems.map(it=>({description:it.description, qty:1, unit_price:it.amount, amount:it.amount})),
+          raw_items:rawItems,
+          total:res.invoice_total_from_parsed_items ?? rawItems.reduce((s,i)=>s+Number(i.amount||0),0),
+          method:res.extraction_method || 'PyMuPDF',
+          extracted_text:res.extracted_text || ''
+        };
+      }
+      stage(2,'done'); log(`Parsed ${inv.items.length} line item(s) · total ${inr(inv.total)}`,'ok');
+      renderInvoice(inv); countTo($('#kInv'),inv.total,inr,1200); $('#kInvN').textContent=`${inv.items.length} line item(s) via ${inv.method}`; flash('#kc3');
+    } else {
+      stage(2,'skip'); log('No invoice uploaded — extraction skipped','info');
+      $('#kInv').textContent='—'; $('#kInvN').textContent='No invoice uploaded'; $('#invWrap').innerHTML='<div class="empty">No invoice uploaded.</div>';
+    }
+    progress(66);
+
+    /* 3 · audit (calls FastAPI POST /audit) */
+    let audit=null;
+    let auditId=null;
+    if(inv){
+      stage(3,'running'); progress(78); log('Qwen cross-checking invoice against detected damage…');
+      if(state.demo){
+        await sleep(1500);
+        audit=localAudit(dets,inv);
+      } else {
+        const res=await api('/audit',{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({ damage:rawDamagePayload, invoice:inv.raw_items })
+        });
+        auditId=res.audit_id;
+        const a=res.audit||{};
+        const findings=[];
+        if(a.visual_damage_type){
+          findings.push({type:'ok',title:'Visual Damage Identified',detail:a.visual_damage_type});
+        }
+        if(a.billed_repair){
+          findings.push({type:'ok',title:'Billed Repair Summary',detail:a.billed_repair});
+        }
+        if(a.cost_discrepancy_delta !== null && a.cost_discrepancy_delta !== undefined){
+          findings.push({type:'warn',title:`Estimated Cost Discrepancy: ${inr(a.cost_discrepancy_delta)}`,detail:'Review flagged cost delta against garage estimate.'});
+        }
+        if(Array.isArray(a.evidence)){
+          a.evidence.forEach(ev=>{
+            findings.push({type:a.claim_fraud_risk==='HIGH'?'bad':'warn',title:'Evidence Note',detail:typeof ev==='string'?ev:JSON.stringify(ev)});
+          });
+        }
+        if(a.manual_review_required){
+          findings.push({type:'warn',title:'Human Adjuster Review Recommended',detail:'AI output provides decision support only and does not prove fraud.'});
+        }
+        audit={
+          risk_score: Number(a.risk_score ?? 0),
+          level: String(a.claim_fraud_risk || 'MEDIUM').toUpperCase(),
+          summary: a.rationale || 'Cross-audit completed.',
+          findings,
+          raw: a
+        };
+      }
+      stage(3,'done'); log(`Audit complete · risk ${audit.risk_score}/100`,'ok');
+    } else { stage(3,'skip'); log('Cross-audit skipped (invoice required)'); }
+    progress(100);
+    renderAudit(audit); flash('#kc4');
+
+    state.report={
+      audit_id: auditId,
+      meta:{claim:$('#mRef').value.trim()||'CLAIM-NEW',vehicle:$('#mVeh').value.trim(),registration:$('#mReg').value.trim(),date:new Date().toISOString(),demo:state.demo,confidence:conf},
+      detections:dets,
+      invoice:inv,
+      audit
+    };
+    saveHistory(); $('#exportBtn').disabled=false;
+    toast(state.demo?'Audit complete (demo data)':'Audit complete');
+  }catch(err){
+    console.error(err); log('Pipeline failed: '+err.message,'err'); $('#viewer').classList.remove('scanning');
+    [1,2,3].forEach(n=>{if($('#st'+n).classList.contains('running'))stage(n,null)}); toast('Pipeline failed: '+err.message);
+  }finally{
+    state.busy=false; $('#runBtn span').textContent='Run Full Audit'; refreshButtons();
+  }
+}
+$('#runBtn').addEventListener('click',run);
+
+/* ---------------- renderers ---------------- */
+function drawViewer(withBoxes){
+  const p=state.photos[state.selected]||state.photos[0]; if(!p) return;
+  const img=$('#vImg'), idx=state.photos.indexOf(p);
+  $('#viewerCap').textContent=`Photo ${idx+1} of ${state.photos.length} · ${p.file.name}`;
+  const paint=()=>{
+    $$('#stagebox .box').forEach(b=>b.remove());
+    if(!withBoxes||!state.report) return;
+    state.report.detections.forEach((d,gi)=>{
+      if((d.image||0)!==idx || !Array.isArray(d.bbox) || d.bbox.length<4) return;
+      let [x1,y1,x2,y2]=d.bbox; if(Math.max(x1,y1,x2,y2)>1){x1/=img.naturalWidth;x2/=img.naturalWidth;y1/=img.naturalHeight;y2/=img.naturalHeight}
+      const b=document.createElement('div'); b.className='box'; b.dataset.g=gi; const c=colorFor(d.label);
+      b.style.cssText=`left:${x1*100}%;top:${y1*100}%;width:${(x2-x1)*100}%;height:${(y2-y1)*100}%;border-color:${c};color:${c};background:${c}22;animation-delay:${gi*130}ms`;
+      b.innerHTML=`<span style="background:${c};color:#06121a">${pretty(d.label)} ${(d.confidence*100).toFixed(0)}%</span>`;
+      $('#stagebox').appendChild(b);
+    });
+  };
+  img.onload=paint; img.src=p.url; if(img.complete&&img.naturalWidth)paint();
+}
+function renderDetections(dets){
+  drawViewer(true);
+  const counts={}; dets.forEach(d=>counts[d.label]=(counts[d.label]||0)+1); const max=Math.max(1,...Object.values(counts));
+  $('#breakdown').innerHTML=Object.entries(counts).map(([l,n])=>`<div class="brow"><span><span class="sev" style="background:${colorFor(l)}"></span>${pretty(l)}</span><div class="tr"><i data-w="${n/max*100}" style="background:${colorFor(l)}"></i></div><span class="n mono">${n}</span></div>`).join('');
+  requestAnimationFrame(()=>requestAnimationFrame(()=>$$('#breakdown i').forEach(i=>i.style.width=i.dataset.w+'%')));
+  $('#dmgRows').innerHTML=dets.length?dets.map((d,gi)=>`<tr data-g="${gi}"><td><span class="sev" style="background:${colorFor(d.label)}"></span>${pretty(d.label)}</td><td>#${(d.image||0)+1}</td><td><span class="bar"><i style="width:${d.confidence*100}%"></i></span><span class="mono">${(d.confidence*100).toFixed(0)}%</span></td></tr>`).join(''):`<tr><td colspan="3" class="empty">No damage regions above the confidence threshold.</td></tr>`;
+  const hl=(g,on)=>{const b=$(`#stagebox .box[data-g="${g}"]`);if(b)b.classList.toggle('hl',on);$('#viewer').classList.toggle('dim',on&&!!b)};
+  $$('#dmgRows tr[data-g]').forEach(tr=>{tr.onmouseenter=()=>hl(tr.dataset.g,true);tr.onmouseleave=()=>hl(tr.dataset.g,false)});
+}
+function renderInvoice(inv){
+  $('#invSrc').textContent='Extracted via '+(inv.method||'OCR');
+  if(!inv.items || !inv.items.length){
+    $('#invWrap').innerHTML=`<div class="empty">No structured line items matched.</div>${inv.extracted_text?`<pre class="mono" style="margin-top:12px;padding:12px;background:rgba(0,0,0,.3);border-radius:10px;white-space:pre-wrap;font-size:12px">${esc(inv.extracted_text)}</pre>`:''}`;
+    return;
+  }
+  $('#invWrap').innerHTML=`<table><thead><tr><th>#</th><th>Description</th><th class="r">Qty</th><th class="r">Unit Price</th><th class="r">Amount</th></tr></thead><tbody>${inv.items.map((i,n)=>`<tr style="animation:rise .4s ${n*90}ms backwards"><td>${n+1}</td><td>${esc(i.description)}</td><td class="r">${i.qty??1}</td><td class="r mono">${inr(i.unit_price??i.amount)}</td><td class="r mono">${inr(i.amount)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="4">Total</td><td class="r mono">${inr(inv.total)}</td></tr></tfoot></table>`;
+}
+function renderAudit(a){
+  const badge=$('#aBadge'), arc=$('#gArc');
+  if(!a){
+    badge.className='badge idle';badge.textContent='SKIPPED';$('#aSummary').textContent='Upload an invoice to enable cross-audit.';$('#gNum').textContent='—';$('#findings').innerHTML='<div class="empty">Cross-audit needs an invoice.</div>';
+    $('#kBadge').className='badge idle';$('#kBadge').textContent='SKIPPED';$('#kScore').textContent='';$('#kAuditN').textContent='Invoice required'; return;
+  }
+  const lvl=(a.level||'LOW').toUpperCase(), cls=lvl==='LOW'?'low':lvl==='MEDIUM'?'med':'high', col=cls==='low'?'#34d399':cls==='med'?'#fbbf24':'#f87171';
+  badge.className='badge '+cls; badge.textContent=lvl+' RISK'; $('#aSummary').textContent=a.summary||'';
+  arc.setAttribute('stroke',col); arc.style.color=col; arc.style.strokeDashoffset=376.99*(1-a.risk_score/100); countTo($('#gNum'),a.risk_score,Math.round,1300);
+  $('#kBadge').className='badge '+cls; $('#kBadge').textContent=lvl+' RISK'; $('#kScore').textContent=a.risk_score+'/100';
+  $('#kAuditN').textContent=lvl==='HIGH'?'Manual review recommended':lvl==='MEDIUM'?'Adjuster review suggested':'No manual review flagged';
+  $('#findings').innerHTML=(a.findings||[]).map((f,i)=>`<div class="finding ${f.type}" style="animation-delay:${i*110}ms"><div class="fi">${f.type==='ok'?'✓':f.type==='warn'?'!':'×'}</div><div><b>${esc(f.title)}</b><span>${esc(f.detail||'')}</span></div></div>`).join('')||'<div class="empty">No findings.</div>';
+}
+
+/* ---------------- history (backend SQLite + localStorage fallback) ---------------- */
+const HKEY='insureai.history.v1';
+const loadHist=()=>{try{return JSON.parse(localStorage.getItem(HKEY)||'[]')}catch{return[]}};
+function saveHistory(){
+  const r=state.report,h=loadHist();
+  h.unshift({date:r.meta.date,claim:r.meta.claim,vehicle:[r.meta.vehicle,r.meta.registration].filter(Boolean).join(' · '),regions:r.detections.length,total:r.invoice?.total??null,level:r.audit?(r.audit.level||'LOW').toUpperCase():null,score:r.audit?.risk_score??null,demo:r.meta.demo});
+  try{localStorage.setItem(HKEY,JSON.stringify(h.slice(0,50)))}catch{}
+}
+async function renderHistory(){
+  const local=loadHist();
+  let remoteRows=[];
+  if(!state.demo){
+    try{
+      const data=await api('/audit-history');
+      remoteRows=(data.history||[]).map(item=>{
+        const a=item.result?.audit||{};
+        return {
+          date: item.created_at ? (item.created_at.includes('T')?item.created_at:item.created_at.replace(' ','T')+'Z') : new Date().toISOString(),
+          claim: item.audit_id?.slice(0,12)+'…',
+          vehicle: a.visual_damage_type || 'SQLite record',
+          regions: '—',
+          total: null,
+          level: (a.claim_fraud_risk||'MEDIUM').toUpperCase(),
+          score: a.risk_score ?? '—',
+          demo: false,
+          sqlite: true
+        };
+      });
+    }catch{}
+  }
+  const h=[...local, ...remoteRows];
+  $('#histRows').innerHTML=h.length?h.map(x=>{const cls=x.level==='LOW'?'low':x.level==='MEDIUM'?'med':x.level?'high':'idle';
+    return `<tr><td>${new Date(x.date).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'})}</td><td><b>${esc(x.claim)}</b>${x.demo?' <span class="badge idle" style="padding:1px 8px">DEMO</span>':''}${x.sqlite?' <span class="badge low" style="padding:1px 8px">SQLITE</span>':''}</td><td>${esc(x.vehicle||'—')}</td><td class="r mono">${x.regions}</td><td class="r mono">${x.total!=null?inr(x.total):'—'}</td><td><span class="badge ${cls}">${x.level?x.level+' · '+x.score:'N/A'}</span></td></tr>`}).join('')
+    :`<tr><td colspan="6" class="empty">No audits yet. Run one from the Claim Workspace.</td></tr>`;
+}
+$('#clearHist').onclick=()=>{localStorage.removeItem(HKEY);renderHistory()};
+
+/* ---------------- export / reset ---------------- */
+$('#exportBtn').addEventListener('click',()=>{
+  if(!state.report||!state.report.meta) return;
+  const blob=new Blob([JSON.stringify(state.report,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=(state.report.meta.claim||'claim')+'-audit.json'; a.click(); URL.revokeObjectURL(a.href);
+});
+$('#newClaim').addEventListener('click',()=>{
+  state.photos.forEach(p=>URL.revokeObjectURL(p.url)); Object.assign(state,{photos:[],invoice:null,selected:0,report:null});
+  ['#mVeh','#mReg'].forEach(s=>$(s).value=''); $('#mRef').value='CLAIM-NEW'; syncMeta();
+  renderThumbs(); renderInvChip(); refreshButtons(); $('#results').classList.remove('show'); $('#exportBtn').disabled=true; resetOutputs();
+  ['#kDmg','#kInv'].forEach(s=>{$(s).textContent='—';$(s).dataset.v=0});
+  $('#kDmgN').textContent='Awaiting photo analysis';$('#kInvN').textContent='Awaiting invoice';
+  $('#kBadge').className='badge idle';$('#kBadge').textContent='PENDING';$('#kScore').textContent='';$('#kAuditN').textContent='Run the pipeline to audit';
+  show('workspace'); window.scrollTo({top:0,behavior:'smooth'});
+});
+
+/* ---------------- init ---------------- */
+show((location.hash||'#workspace').slice(1));
+checkHealth(false); setInterval(()=>checkHealth(false),30000);
+</script>
+</body>
+</html>
