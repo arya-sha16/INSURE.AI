@@ -1,0 +1,34 @@
+# Python environment
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Secrets
+.env
+.streamlit/secrets.toml
+
+# Dataset and downloaded data
+datasets/
+data/
+*.zip
+
+# Model weights and generated outputs
+runs/
+weights/
+*.pt
+!models/cardd_yolov8n_seg_final.pt
+*.onnx
+uploads/
+outputs/
+*.db
+*.sqlite
+*.sqlite3
+
+# Nested clone
+INSURE.AI/
+
+# IDE
+.vscode/
