@@ -219,9 +219,9 @@ streamlit run app/app.py
 
 ## 👩‍💻 Author
 
-**Aryaka Shakya**
+**Aryaka Shakya, Naitik Goyal, Samarth Gupta**
 
-B.Tech CSE – Artificial Intelligence & Data Science
+B.Tech CSE – Artificial Intelligence & Machine Learning
 
 Interested in:
 - Artificial Intelligence
