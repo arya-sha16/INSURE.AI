@@ -13,10 +13,17 @@ paddleocr==3.7.0
 paddlepaddle==3.2.0
 
 # Backend
+
 fastapi
 uvicorn[standard]
 python-multipart
 requests
+numpy>=1.26,<2.3
+Pillow
+opencv-python-headless
+PyMuPDF
+ultralytics==8.4.210
+
 
 # AI Model Optimization
 onnx
