@@ -4,7 +4,10 @@ from pathlib import Path
 import requests
 import streamlit as st
 
-API_BASE = "http://127.0.0.1:8000"
+API_BASE = st.secrets.get(
+    "API_BASE",
+    "http://127.0.0.1:8000"
+).rstrip("/")
 TIMEOUT = 240
 
 st.set_page_config(
