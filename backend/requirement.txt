@@ -1,0 +1,10 @@
+
+fastapi
+uvicorn[standard]
+python-multipart
+requests
+numpy>=1.26,<2.3
+Pillow
+opencv-python-headless
+PyMuPDF
+ultralytics==8.4.210
